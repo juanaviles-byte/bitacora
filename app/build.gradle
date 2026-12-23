@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+
+def llave = new Properties()
+def f = rootProject.file('firma/llave.properties')
+if (f.exists()) f.withInputStream { llave.load(it) }
+
+android {
+    namespace 'cl.bitacora.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'cl.bitacora.app'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        fija {
+            if (f.exists()) {
+                storeFile rootProject.file('firma/bitacora.keystore')
+                storePassword llave['clave']
+                keyAlias 'bitacora'
+                keyPassword llave['clave']
+            }
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.fija } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError true; checkReleaseBuilds true; disable 'OldTargetApi', 'GradleDependency', 'AndroidGradlePluginVersion', 'SetJavaScriptEnabled', 'ExpiredTargetSdkVersion' }
+}

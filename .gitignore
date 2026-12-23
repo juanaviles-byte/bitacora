@@ -1,0 +1,15 @@
+# Clave de firma: nunca se sube
+firma/
+*.keystore
+*.jks
+# Datos: ningún respaldo ni lista de estudiantes entra al repositorio
+*.json
+*.csv
+*.pdf
+# Archivos generados
+app/src/main/assets/
+build/
+.gradle/
+local.properties
+*.apk
+__pycache__/

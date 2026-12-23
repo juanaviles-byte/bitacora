@@ -1,0 +1,11 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Bitacora" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F7F2E6</item>
+        <item name="android:statusBarColor">#F7F2E6</item>
+        <item name="android:navigationBarColor">#D0793C</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#B9502A</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
+    </style>
+    <string name="widget_desc">Clases del día, dónde quedó cada curso y la próxima prueba</string>
+</resources>
