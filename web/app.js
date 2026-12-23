@@ -4,7 +4,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],main=$('#main'),mo=new Motor();
 const NIV=['MB','B','S','I'],CN={MB:'#2a7480',B:'#437d38',S:'#96610e',I:'#b03a22'},CG=['#b83f2b','#2f6a9e','#4c742b','#94650f'];
 // Dentro de la app Android existe window.Nativo: guarda en un archivo privado, respalda, imprime y actualiza el widget
-const N=window.Nativo||null,VERSION='1.0.0';
+const N=window.Nativo||null,VERSION='1.0.1';
 let ir=null,ocupado=false,limpiar=()=>{};
 const toca=()=>{try{N?N.vibrar():navigator.vibrate?.(8)}catch{}};
 const lista=()=>Object.keys(CURSOS);
@@ -297,13 +297,12 @@ function cambiaDatos(t,sub,nuevo,ok){duda(t,sub,[['Continuar',()=>{const d=E.dia
 function hojaAju(){
  hoja(`<div class="fila" style="justify-content:space-between"><h2 style="margin:0">Ajustes</h2><button class="t" data-x>Listo</button></div>
  <h3>Tu trabajo</h3><button class="t w1" id="ho">Horario y unidades</button><button class="t w1" id="fi">Cierre del año</button>
- ${N?`<h3>Respaldo</h3><p class="peq" style="margin:0 0 8px">${E.resp?`Último: ${fec(E.resp)}.`:'Todavía no hay un respaldo.'} Tus datos viven solo en este celular; si se pierde o desinstalas la app, el respaldo es la única forma de recuperarlos.</p><button class="b w" id="re">Guardar respaldo</button><button class="b p w" id="rc" style="margin-top:8px">Recuperar un respaldo</button>
- <h3>Privacidad</h3><button class="t w1" id="ca" aria-pressed="${N.tieneCandado()}">Pedir huella o clave al abrir: ${N.tieneCandado()?'sí':'no'}</button><p class="peq" style="margin:4px 0 0">Usa el bloqueo de tu celular. La app no tiene permiso para conectarse a internet.</p>`:''}
+ ${N?`<h3>Respaldo</h3><p class="peq" style="margin:0 0 8px">${E.resp?`Último: ${fec(E.resp)}.`:'Todavía no hay un respaldo.'} Tus datos viven solo en este celular; si se pierde o desinstalas la app, el respaldo es la única forma de recuperarlos.</p><button class="b w" id="re">Guardar respaldo</button><button class="b p w" id="rc" style="margin-top:8px">Recuperar un respaldo</button>`:''}
  <h3>Datos</h3><button class="t w1" id="ce">Empezar de cero</button><button class="t w1" id="ej">Ver datos de ejemplo</button>${N?`<p class="peq" style="margin-top:14px">Bitácora ${VERSION}</p>`:''}`);
  $('#ho').onclick=hojaHor;$('#fi').onclick=hojaFin;
  $('#ce').onclick=()=>cambiaDatos('¿Empezar de cero?','Se borran estudiantes, notas, grupos y clases. Quedan tu horario, unidades y días sin clases.',()=>({...vacio0(),hor:E.hor,tema:E.ejemplo?vacio0().tema:E.tema,libre:E.libre,fin:E.fin}),'Todo listo para partir');
  $('#ej').onclick=()=>cambiaDatos('¿Ver datos de ejemplo?','Reemplazan lo que tienes ahora. Guarda un respaldo antes si ya cargaste tus cursos.',inicial,'Datos de ejemplo cargados');
- if(N){$('#re').onclick=respalda;$('#rc').onclick=()=>N.recuperar();$('#ca').onclick=()=>{const r=N.candado(!N.tieneCandado());hojaAju();if(r)aviso(r)}}}
+ if(N){$('#re').onclick=respalda;$('#rc').onclick=()=>N.recuperar();}}
 function hojaHor(){
  hoja(`<div class="fila" style="justify-content:space-between"><h2 style="margin:0">Horario y unidades</h2><button class="t" data-x>Listo</button></div><p class="peq">Marca los días de cada curso y escribe la unidad que están viendo.</p>${lista().map(c=>`<div class="hc"><div class="fila" style="flex-wrap:nowrap"><b class="px" style="font-size:22px;width:52px">${c}</b><input class="cam" id="te${c}" data-te="${c}" style="margin:0" value="${esc(tema(c))}" placeholder="Unidad actual" aria-label="Unidad de ${c}" autocomplete="off"></div><div class="seg" style="grid-template-columns:repeat(5,1fr)">${DIAS.map((d,i)=>`<button class="t" data-hd="${c}|${i}" aria-pressed="${E.hor[i].includes(c)}">${d}</button>`).join('')}</div></div>`).join('')}`);
  $$('[data-te]').forEach(x=>x.oninput=()=>E.tema[x.dataset.te]=x.value);

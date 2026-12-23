@@ -5,7 +5,7 @@ App docente para Android, con widget, centrada en Historia, Geografía y Ciencia
 ## Qué hay en cada carpeta
 
 - `web/`: las pantallas de la app (HTML, CSS y JavaScript, sin dependencias).
-- `app/`: la parte Android (Java): guardado, bloqueo con huella, respaldo, PDF y widget.
+- `app/`: la parte Android (Java): guardado, respaldo, PDF y widget.
 - `armar.sh`: copia `web/` dentro de la app y genera `Bitacora.apk`.
 
 ## Generar la APK

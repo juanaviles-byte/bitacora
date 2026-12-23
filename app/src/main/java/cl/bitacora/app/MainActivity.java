@@ -1,15 +1,12 @@
 package cl.bitacora.app;
 
 import android.app.Activity;
-import android.app.KeyguardManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -28,7 +25,6 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -44,23 +40,18 @@ import org.json.JSONObject;
 /** Muestra Bitácora desde los archivos de la app y le presta lo que solo Android puede hacer. */
 public class MainActivity extends Activity {
     private static final String SITIO = "https://appassets.androidplatform.net/";
-    private static final int GUARDAR = 1, ABRIR = 2, CLAVE = 3;
-    private static final long GRACIA = 60_000;
+    private static final int GUARDAR = 1, ABRIR = 2;
     private static int caidas;
     private static long ultima;
 
     private WebView web, hoja;
     private View tapa;
-    private Button boton;
-    private SharedPreferences ajustes;
-    private boolean abierto, pidiendo, fuera, lista;
-    private long salida;
+    private boolean lista;
     private String pendTexto, pendTipo = "", irA, irCurso;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        ajustes = getSharedPreferences("ajustes", MODE_PRIVATE);
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
         FrameLayout raiz = new FrameLayout(this);
         web = new WebView(this);
@@ -82,7 +73,7 @@ public class MainActivity extends Activity {
         avisaWebViewAntiguo();
     }
 
-    // ---------- portada: logo al abrir y pantalla de bloqueo ----------
+    // ---------- portada: el logo mientras carga la página ----------
     private View creaTapa() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
@@ -96,56 +87,9 @@ public class MainActivity extends Activity {
         i.setAdjustViewBounds(true);
         i.setMaxWidth((int) (330 * d));
         LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-1, 0, 1);
-        q.setMargins((int) (28 * d), (int) (24 * d), (int) (28 * d), 0);
+        q.setMargins((int) (28 * d), (int) (24 * d), (int) (28 * d), (int) (24 * d));
         l.addView(i, q);
-        boton = new Button(this);
-        boton.setText("Desbloquear");
-        boton.setAllCaps(false);
-        boton.setTextSize(17);
-        boton.setTextColor(Color.WHITE);
-        boton.setBackgroundColor(0xFFB9502A);
-        boton.setOnClickListener(v -> pideClave());
-        // Ocupa su lugar aunque no se vea, para que el logo no salte
-        boton.setVisibility(View.INVISIBLE);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams((int) (220 * d), (int) (52 * d));
-        p.bottomMargin = (int) (72 * d);
-        l.addView(boton, p);
         return l;
-    }
-
-    /** La portada queda mientras la página carga o mientras falta la clave. */
-    private void portada() {
-        boton.setVisibility(abierto ? View.INVISIBLE : View.VISIBLE);
-        if (!lista || !abierto) {
-            tapa.animate().cancel();
-            tapa.setAlpha(1);
-            tapa.setVisibility(View.VISIBLE);
-        } else if (tapa.getVisibility() == View.VISIBLE) {
-            tapa.animate().alpha(0).setDuration(260).withEndAction(() -> tapa.setVisibility(View.GONE));
-        }
-    }
-
-    private boolean conClave() {
-        KeyguardManager k = getSystemService(KeyguardManager.class);
-        return ajustes.getBoolean("candado", false) && k != null && k.isDeviceSecure();
-    }
-
-    private void revisa() {
-        if (!conClave()) { abierto = true; portada(); return; }
-        if (abierto && !fuera && SystemClock.elapsedRealtime() - salida > GRACIA) abierto = false;
-        fuera = false;
-        portada();
-        if (abierto) return;
-        if (!pidiendo) pideClave();
-    }
-
-    @SuppressWarnings("deprecation")
-    private void pideClave() {
-        KeyguardManager k = getSystemService(KeyguardManager.class);
-        Intent i = k == null ? null : k.createConfirmDeviceCredentialIntent("Bitácora", "Desbloquea para ver tus cursos");
-        if (i == null) { abierto = true; portada(); return; }
-        pidiendo = true;
-        startActivityForResult(i, CLAVE);
     }
 
     @Override
@@ -153,7 +97,6 @@ public class MainActivity extends Activity {
         super.onResume();
         web.onResume();
         if (Build.VERSION.SDK_INT < 33) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        if (!pidiendo) revisa();
     }
 
     @Override
@@ -161,7 +104,6 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.__ya&&__ya()", null);
         // En Android 12 o menor, tapa el contenido en la lista de apps recientes
         if (Build.VERSION.SDK_INT < 33) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        if (!pidiendo) salida = SystemClock.elapsedRealtime();
         web.onPause();
         super.onPause();
     }
@@ -197,7 +139,7 @@ public class MainActivity extends Activity {
     private void muestra() {
         if (lista) return;
         lista = true;
-        portada();
+        tapa.animate().alpha(0).setDuration(260).withEndAction(() -> tapa.setVisibility(View.GONE));
         salta();
     }
 
@@ -225,11 +167,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int que, int res, Intent d) {
         super.onActivityResult(que, res, d);
-        if (que == CLAVE) {
-            pidiendo = false;
-            if (res == RESULT_OK) { abierto = true; portada(); }
-            return;
-        }
         Uri u = res == RESULT_OK && d != null ? d.getData() : null;
         if (u == null) { pendTexto = null; return; }
         try {
@@ -258,11 +195,9 @@ public class MainActivity extends Activity {
     }
 
     private void elige(Intent i, int que) {
-        fuera = true;
         try {
             startActivityForResult(i, que);
         } catch (ActivityNotFoundException e) {
-            fuera = false;
             avisa("Este celular no tiene un selector de archivos");
         }
     }
@@ -318,7 +253,6 @@ public class MainActivity extends Activity {
                     @Override public void onPageFinished(WebView v, String u) {
                         PrintManager m = (PrintManager) getSystemService(Context.PRINT_SERVICE);
                         if (m == null) { avisa("Este celular no permite crear PDF"); return; }
-                        fuera = true;
                         m.print(nombre, v.createPrintDocumentAdapter(nombre), new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.NA_LETTER).build());
                     }
                 });
@@ -336,16 +270,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void vibrar() {
             Vibrator v = getSystemService(Vibrator.class);
             if (v != null && v.hasVibrator()) v.vibrate(VibrationEffect.createOneShot(8, VibrationEffect.DEFAULT_AMPLITUDE));
-        }
-
-        @JavascriptInterface public boolean tieneCandado() { return ajustes.getBoolean("candado", false); }
-
-        /** Devuelve un aviso si no se pudo activar. */
-        @JavascriptInterface public String candado(boolean si) {
-            KeyguardManager k = getSystemService(KeyguardManager.class);
-            if (si && (k == null || !k.isDeviceSecure())) return "Primero activa un bloqueo de pantalla en tu celular";
-            ajustes.edit().putBoolean("candado", si).apply();
-            return "";
         }
     }
 
