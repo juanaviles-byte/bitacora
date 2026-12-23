@@ -15,6 +15,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
@@ -40,13 +41,15 @@ import org.json.JSONObject;
 /** Muestra Bitácora desde los archivos de la app y le presta lo que solo Android puede hacer. */
 public class MainActivity extends Activity {
     private static final String SITIO = "https://appassets.androidplatform.net/";
-    private static final int GUARDAR = 1, ABRIR = 2;
+    private static final int GUARDAR = 1, ABRIR = 2, PERMISO = 3;
     private static int caidas;
     private static long ultima;
 
     private WebView web, hoja;
     private View tapa;
     private boolean lista;
+    private Actualiza actualiza;
+    private long buscada;
     private String pendTexto, pendTipo = "", irA, irCurso;
 
     @Override
@@ -68,6 +71,7 @@ public class MainActivity extends Activity {
         tapa = creaTapa();
         raiz.addView(tapa);
         setContentView(raiz);
+        actualiza = new Actualiza(this, new Oyente());
         toma(getIntent());
         web.loadUrl(SITIO + "index.html");
         avisaWebViewAntiguo();
@@ -96,6 +100,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        if (lista) busca();
         if (Build.VERSION.SDK_INT < 33) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
     }
 
@@ -110,6 +115,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        actualiza.cierra();
         ((FrameLayout) web.getParent()).removeView(web);
         web.destroy();
         if (hoja != null) hoja.destroy();
@@ -141,6 +147,26 @@ public class MainActivity extends Activity {
         lista = true;
         tapa.animate().alpha(0).setDuration(260).withEndAction(() -> tapa.setVisibility(View.GONE));
         salta();
+        busca();
+    }
+
+    /** Busca una versión nueva al abrir y, si la app sigue abierta, cada tres horas. */
+    private void busca() {
+        long ya = SystemClock.elapsedRealtime();
+        if (buscada > 0 && ya - buscada < 3 * 3_600_000L) return;
+        buscada = ya;
+        actualiza.busca();
+    }
+
+    private final class Oyente implements Actualiza.Oye {
+        @Override public void hay(JSONObject v) { js("window.__version&&__version(" + v + ")"); }
+        @Override public void alDia() { js("window.__alDia&&__alDia()"); }
+        @Override public void sinRed() {
+            buscada = 0;
+            js("window.__sinRed&&__sinRed()");
+        }
+        @Override public void avance(int p) { js("window.__avance&&__avance(" + p + ")"); }
+        @Override public void falla(String s) { js("window.__falla&&__falla(" + JSONObject.quote(s) + ")"); }
     }
 
     private void salta() {
@@ -167,6 +193,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int que, int res, Intent d) {
         super.onActivityResult(que, res, d);
+        if (que == PERMISO) {
+            if (actualiza.puede()) actualiza.instala();
+            else js("window.__falla&&__falla('Falta el permiso para instalar')");
+            return;
+        }
         Uri u = res == RESULT_OK && d != null ? d.getData() : null;
         if (u == null) { pendTexto = null; return; }
         try {
@@ -237,6 +268,30 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void recuperar() {
             runOnUiThread(() -> elige(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), ABRIR));
+        }
+
+        @JavascriptInterface public void buscar() { runOnUiThread(() -> actualiza.busca()); }
+
+        /** Descarga e instala la versión nueva. La primera vez, Android pide permiso para esta app. */
+        @JavascriptInterface public void actualizar() {
+            runOnUiThread(() -> {
+                if (actualiza.puede()) { actualiza.instala(); return; }
+                try {
+                    startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())), PERMISO);
+                } catch (ActivityNotFoundException e) {
+                    navegador();
+                }
+            });
+        }
+
+        @JavascriptInterface public void navegador() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Actualiza.DESCARGA)));
+                } catch (ActivityNotFoundException e) {
+                    avisa("Este celular no tiene navegador");
+                }
+            });
         }
 
         @JavascriptInterface public void copiar(String t) {

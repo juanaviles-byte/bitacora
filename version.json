@@ -1,0 +1,10 @@
+{
+ "codigo": 3,
+ "nombre": "1.1.0",
+ "archivo": "descargas/Bitacora-1.1.0.apk",
+ "sha256": "33d8ecefd7e22b059f71f2715dd4f69fa215153a25866ef2a3089edcd4fb215f",
+ "novedades": [
+  "La app avisa cuando hay una versión nueva",
+  "Se actualiza desde la misma app"
+ ]
+}

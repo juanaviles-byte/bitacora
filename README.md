@@ -18,7 +18,15 @@ Requiere JDK 17 o superior, Gradle 8.13 o superior y el SDK de Android 35.
 
 Las actualizaciones solo se instalan sobre la app anterior si usan la misma clave de firma.
 
+## Actualizaciones
+
+La app lee `version.json` de este repositorio. Si el número es mayor que el instalado, avisa y ofrece actualizar desde la misma app.
+
+Para publicar una versión: sube `versionCode` y `versionName` en `app/build.gradle` y `VERSION` en `web/app.js`, ejecuta `./publicar.sh "Novedad"` y sube los cambios.
+
+Última versión: [Bitacora.apk](https://github.com/juanaviles-byte/bitacora/raw/main/descargas/Bitacora.apk)
+
 ## Privacidad
 
-- La app no pide permiso de internet: los datos quedan en el celular.
-- El repositorio no debe contener datos de estudiantes, respaldos ni la clave de firma.
+- La app usa internet solo para buscar y bajar versiones nuevas. No envía datos: todo queda en el celular.
+- El repositorio es público: no debe contener datos de estudiantes, respaldos ni la clave de firma.

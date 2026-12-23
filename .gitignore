@@ -1,9 +1,10 @@
 # Clave de firma: nunca se sube
-firma/
+firma
 *.keystore
 *.jks
 # Datos: ningún respaldo ni lista de estudiantes entra al repositorio
 *.json
+!version.json
 *.csv
 *.pdf
 # Archivos generados
@@ -11,5 +12,5 @@ app/src/main/assets/
 build/
 .gradle/
 local.properties
-*.apk
+/Bitacora.apk
 __pycache__/

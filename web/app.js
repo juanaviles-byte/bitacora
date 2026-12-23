@@ -4,7 +4,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],main=$('#main'),mo=new Motor();
 const NIV=['MB','B','S','I'],CN={MB:'#2a7480',B:'#437d38',S:'#96610e',I:'#b03a22'},CG=['#b83f2b','#2f6a9e','#4c742b','#94650f'];
 // Dentro de la app Android existe window.Nativo: guarda en un archivo privado, respalda, imprime y actualiza el widget
-const N=window.Nativo||null,VERSION='1.0.1';
+const N=window.Nativo||null,VERSION='1.1.0';
 let ir=null,ocupado=false,limpiar=()=>{};
 const toca=()=>{try{N?N.vibrar():navigator.vibrate?.(8)}catch{}};
 const lista=()=>Object.keys(CURSOS);
@@ -291,18 +291,28 @@ const diasResp=()=>E.resp?Math.round((new Date(iso(new Date)+'T12:00')-new Date(
 const respalda=()=>{yaGuarda();N.archivo(`Bitacora respaldo ${iso(new Date)}.json`,'application/json',JSON.stringify({app:'bitacora',v:1,f:iso(new Date),E}),'respaldo')};
 window.__respaldado=()=>{E.resp=iso(new Date);guarda();cierra();pinta();aviso('Respaldo guardado')};
 window.__archivo=()=>aviso('Archivo guardado');
-window.__recuperado=t=>{let d;try{d=JSON.parse(t)}catch{}const x=d?.app==='bitacora'?d.E:null;if(!x?.al)return aviso('Ese archivo no es un respaldo de Bitácora');const n=Object.values(x.al).reduce((s,l)=>s+l.length,0);duda('¿Recuperar este respaldo?',`Es del ${fec(d.f)} y tiene ${n} estudiantes. Reemplaza lo que hay ahora; se puede deshacer.`,[['Recuperar',()=>{cambia(()=>{Object.assign(E,migra(x));E.act=null;E.sem=0});cierra();pinta();aviso('Respaldo recuperado',1)}],['Cancelar',null,'p']])};
+window.__recuperado=t=>{let d;try{d=JSON.parse(t)}catch{}const x=d?.app==='bitacora'?d.E:null;if(!x?.al)return aviso('Ese archivo no es un respaldo de Bitácora');const n=Object.values(x.al).reduce((s,l)=>s+l.length,0);duda('¿Recuperar este respaldo?',`Es del ${fec(d.f)} y tiene ${n} estudiantes. Reemplaza lo que hay ahora; se puede deshacer.`,[['Recuperar',()=>{cambia(()=>{Object.assign(E,migra(x));E.act=null;E.sem=0;E.ver=VERSION});cierra();pinta();aviso('Respaldo recuperado',1)}],['Cancelar',null,'p']])};
 window.__abre=(p,c)=>{if(c&&CURSOS[c]){E.act=c;E.curso=c;E.sem=0;const i=semana().indexOf(iso(new Date));if(i>=0)E.dia=i}if(p===ir)pinta();else if(P[p])ve(p)};
+// Versión nueva: el aviso queda abajo hasta actualizar o elegir «Ahora no»
+let vn=null,bajando=false,pedida=false;
+const tarjeta=h=>{const d=$('#nueva');d.innerHTML=h;d.classList.toggle('si',!!h)};
+const ofrece=()=>{if(!vn||bajando)return;tarjeta(`<b>Hay una versión nueva: ${esc(vn.nombre)}</b>${vn.novedades?.length?`<ul>${vn.novedades.slice(0,4).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<div class="dos"><button class="b" id="vsi">Actualizar</button><button class="b p" id="vno">Ahora no</button></div>`);$('#vno').onclick=()=>tarjeta('');$('#vsi').onclick=actualiza};
+const actualiza=()=>{yaGuarda();bajando=true;tarjeta('<b id="vt">Preparando la actualización…</b><div class="vb"><i id="vb"></i></div><p class="peq" style="margin:6px 0 0">Tus datos se conservan.</p>');N.actualizar()};
+window.__version=v=>{if(bajando)return;const p=pedida,m=vn?.nombre===v.nombre&&!p;vn=v;pedida=false;if(p&&abierta())cierra();if(!m)ofrece()};
+window.__alDia=()=>{if(pedida)aviso('Ya tienes la última versión');pedida=false};
+window.__sinRed=()=>{if(pedida)aviso('No se pudo buscar. Revisa tu conexión');pedida=false};
+window.__avance=p=>{if(!$('#vb'))return;$('#vb').style.width=p+'%';$('#vt').textContent=p<100?`Descargando: ${p} %`:'Confirma la instalación en tu pantalla'};
+window.__falla=t=>{bajando=false;tarjeta(`<b>${esc(t)}</b><div class="dos"><button class="b" id="vsi">Reintentar</button><button class="b p" id="vno">Ahora no</button></div><button class="liga" id="vna">Descargar en el navegador</button>`);$('#vno').onclick=()=>tarjeta('');$('#vsi').onclick=actualiza;$('#vna').onclick=()=>{yaGuarda();N.navegador()}};
 function cambiaDatos(t,sub,nuevo,ok){duda(t,sub,[['Continuar',()=>{const d=E.dia;cambia(()=>Object.assign(E,nuevo(),{dia:d,resp:null}));cierra();pinta();aviso(ok,1)}],['Cancelar',null,'p']])}
 function hojaAju(){
  hoja(`<div class="fila" style="justify-content:space-between"><h2 style="margin:0">Ajustes</h2><button class="t" data-x>Listo</button></div>
  <h3>Tu trabajo</h3><button class="t w1" id="ho">Horario y unidades</button><button class="t w1" id="fi">Cierre del año</button>
  ${N?`<h3>Respaldo</h3><p class="peq" style="margin:0 0 8px">${E.resp?`Último: ${fec(E.resp)}.`:'Todavía no hay un respaldo.'} Tus datos viven solo en este celular; si se pierde o desinstalas la app, el respaldo es la única forma de recuperarlos.</p><button class="b w" id="re">Guardar respaldo</button><button class="b p w" id="rc" style="margin-top:8px">Recuperar un respaldo</button>`:''}
- <h3>Datos</h3><button class="t w1" id="ce">Empezar de cero</button><button class="t w1" id="ej">Ver datos de ejemplo</button>${N?`<p class="peq" style="margin-top:14px">Bitácora ${VERSION}</p>`:''}`);
+ <h3>Datos</h3><button class="t w1" id="ce">Empezar de cero</button><button class="t w1" id="ej">Ver datos de ejemplo</button>${N?`<h3>Versión</h3><button class="t w1" id="bv">Buscar actualización</button><p class="peq" style="margin:4px 0 0">Tienes la ${VERSION}. La app usa internet solo para buscar y bajar versiones nuevas; no envía tus datos.</p>`:''}`);
  $('#ho').onclick=hojaHor;$('#fi').onclick=hojaFin;
  $('#ce').onclick=()=>cambiaDatos('¿Empezar de cero?','Se borran estudiantes, notas, grupos y clases. Quedan tu horario, unidades y días sin clases.',()=>({...vacio0(),hor:E.hor,tema:E.ejemplo?vacio0().tema:E.tema,libre:E.libre,fin:E.fin}),'Todo listo para partir');
  $('#ej').onclick=()=>cambiaDatos('¿Ver datos de ejemplo?','Reemplazan lo que tienes ahora. Guarda un respaldo antes si ya cargaste tus cursos.',inicial,'Datos de ejemplo cargados');
- if(N){$('#re').onclick=respalda;$('#rc').onclick=()=>N.recuperar();}}
+ if(N){$('#re').onclick=respalda;$('#rc').onclick=()=>N.recuperar();$('#bv').onclick=()=>{pedida=true;N.buscar()};}}
 function hojaHor(){
  hoja(`<div class="fila" style="justify-content:space-between"><h2 style="margin:0">Horario y unidades</h2><button class="t" data-x>Listo</button></div><p class="peq">Marca los días de cada curso y escribe la unidad que están viendo.</p>${lista().map(c=>`<div class="hc"><div class="fila" style="flex-wrap:nowrap"><b class="px" style="font-size:22px;width:52px">${c}</b><input class="cam" id="te${c}" data-te="${c}" style="margin:0" value="${esc(tema(c))}" placeholder="Unidad actual" aria-label="Unidad de ${c}" autocomplete="off"></div><div class="seg" style="grid-template-columns:repeat(5,1fr)">${DIAS.map((d,i)=>`<button class="t" data-hd="${c}|${i}" aria-pressed="${E.hor[i].includes(c)}">${d}</button>`).join('')}</div></div>`).join('')}`);
  $$('[data-te]').forEach(x=>x.oninput=()=>E.tema[x.dataset.te]=x.value);
@@ -517,7 +527,7 @@ function montana(c,det){
 const anima=()=>{mo.quieto=E.anim==='no'||matchMedia('(prefers-reduced-motion:reduce)').matches&&E.anim!=='si!';mo.nivel=E.anim==='ahorro'?Math.max(1,mo.auto):mo.auto;document.body.classList.toggle('quieto',mo.quieto);mo.nuevo=true};
 const listo=d=>{let g=null,nueva=false;if(N){try{g=JSON.parse(N.leer())}catch{}if(!g){nueva=true;Object.assign(E,vacio0())}}else for(const k of[CLAVE,'bitacora-viva-2'])if(!g)try{g=JSON.parse(localStorage.getItem(k))}catch{}const v=d?.E?.al?d.E:g?.al?g:null;if(v)Object.assign(E,migra(v));delete E.hecho;delete E.gr;
  if(!d?.E){const i=semana().indexOf(iso(new Date));E.dia=i<0?0:i;E.act=null;E.curso=ahora_()||E.curso}
- const q=d?.ir||location.hash.slice(1);ir=P[q]?q:'hoy';try{history.replaceState({p:ir},'')}catch{}anima();E.sem=0;pinta();if(nueva)bienvenida();else if(N)guarda()};
+ const q=d?.ir||location.hash.slice(1);ir=P[q]?q:'hoy';try{history.replaceState({p:ir},'')}catch{}anima();E.sem=0;pinta();if(nueva){E.ver=VERSION;bienvenida()}else if(N){const antes=E.ver;E.ver=VERSION;guarda();if(antes!==VERSION)aviso(`Bitácora se actualizó a la ${VERSION}`)}};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({E,ir}));if(hot?.ready)hot.ready(listo);else listo(hot?.data);
 // Con el teclado abierto se esconde la barra inferior para ver más filas
 let rz,alto=innerHeight;const escribe=()=>document.activeElement?.matches('input,textarea');
