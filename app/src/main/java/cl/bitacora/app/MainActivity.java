@@ -32,7 +32,6 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 import android.widget.Toast;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -52,6 +51,7 @@ public class MainActivity extends Activity {
 
     private WebView web, hoja;
     private View tapa;
+    private Button boton;
     private SharedPreferences ajustes;
     private boolean abierto, pidiendo, fuera, lista;
     private long salida;
@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
         avisaWebViewAntiguo();
     }
 
-    // ---------- pantalla de bloqueo ----------
+    // ---------- portada: logo al abrir y pantalla de bloqueo ----------
     private View creaTapa() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
@@ -91,27 +91,38 @@ public class MainActivity extends Activity {
         l.setClickable(true);
         float d = getResources().getDisplayMetrics().density;
         ImageView i = new ImageView(this);
-        i.setImageResource(R.drawable.o_barco);
-        l.addView(i, new LinearLayout.LayoutParams((int) (140 * d), (int) (140 * d)));
-        TextView t = new TextView(this);
-        t.setText("Bitácora");
-        t.setTextSize(28);
-        t.setTextColor(0xFF34190F);
-        t.setTypeface(null, android.graphics.Typeface.BOLD);
-        t.setGravity(Gravity.CENTER);
-        l.addView(t);
-        Button b = new Button(this);
-        b.setText("Desbloquear");
-        b.setAllCaps(false);
-        b.setTextSize(17);
-        b.setTextColor(Color.WHITE);
-        b.setBackgroundColor(0xFFB9502A);
-        b.setOnClickListener(v -> pideClave());
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams((int) (200 * d), (int) (52 * d));
-        p.topMargin = (int) (24 * d);
-        l.addView(b, p);
-        l.setVisibility(View.GONE);
+        i.setImageResource(R.drawable.logo);
+        i.setContentDescription("Bitácora");
+        i.setAdjustViewBounds(true);
+        i.setMaxWidth((int) (330 * d));
+        LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-1, 0, 1);
+        q.setMargins((int) (28 * d), (int) (24 * d), (int) (28 * d), 0);
+        l.addView(i, q);
+        boton = new Button(this);
+        boton.setText("Desbloquear");
+        boton.setAllCaps(false);
+        boton.setTextSize(17);
+        boton.setTextColor(Color.WHITE);
+        boton.setBackgroundColor(0xFFB9502A);
+        boton.setOnClickListener(v -> pideClave());
+        // Ocupa su lugar aunque no se vea, para que el logo no salte
+        boton.setVisibility(View.INVISIBLE);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams((int) (220 * d), (int) (52 * d));
+        p.bottomMargin = (int) (72 * d);
+        l.addView(boton, p);
         return l;
+    }
+
+    /** La portada queda mientras la página carga o mientras falta la clave. */
+    private void portada() {
+        boton.setVisibility(abierto ? View.INVISIBLE : View.VISIBLE);
+        if (!lista || !abierto) {
+            tapa.animate().cancel();
+            tapa.setAlpha(1);
+            tapa.setVisibility(View.VISIBLE);
+        } else if (tapa.getVisibility() == View.VISIBLE) {
+            tapa.animate().alpha(0).setDuration(260).withEndAction(() -> tapa.setVisibility(View.GONE));
+        }
     }
 
     private boolean conClave() {
@@ -120,11 +131,11 @@ public class MainActivity extends Activity {
     }
 
     private void revisa() {
-        if (!conClave()) { abierto = true; tapa.setVisibility(View.GONE); return; }
+        if (!conClave()) { abierto = true; portada(); return; }
         if (abierto && !fuera && SystemClock.elapsedRealtime() - salida > GRACIA) abierto = false;
         fuera = false;
-        if (abierto) { tapa.setVisibility(View.GONE); return; }
-        tapa.setVisibility(View.VISIBLE);
+        portada();
+        if (abierto) return;
         if (!pidiendo) pideClave();
     }
 
@@ -132,7 +143,7 @@ public class MainActivity extends Activity {
     private void pideClave() {
         KeyguardManager k = getSystemService(KeyguardManager.class);
         Intent i = k == null ? null : k.createConfirmDeviceCredentialIntent("Bitácora", "Desbloquea para ver tus cursos");
-        if (i == null) { abierto = true; tapa.setVisibility(View.GONE); return; }
+        if (i == null) { abierto = true; portada(); return; }
         pidiendo = true;
         startActivityForResult(i, CLAVE);
     }
@@ -183,6 +194,13 @@ public class MainActivity extends Activity {
         irCurso = i == null ? null : i.getStringExtra("curso");
     }
 
+    private void muestra() {
+        if (lista) return;
+        lista = true;
+        portada();
+        salta();
+    }
+
     private void salta() {
         if (irA == null) return;
         js("window.__abre&&__abre(" + JSONObject.quote(irA) + "," + JSONObject.quote(irCurso == null ? "" : irCurso) + ")");
@@ -209,7 +227,7 @@ public class MainActivity extends Activity {
         super.onActivityResult(que, res, d);
         if (que == CLAVE) {
             pidiendo = false;
-            if (res == RESULT_OK) { abierto = true; tapa.setVisibility(View.GONE); }
+            if (res == RESULT_OK) { abierto = true; portada(); }
             return;
         }
         Uri u = res == RESULT_OK && d != null ? d.getData() : null;
@@ -363,7 +381,12 @@ public class MainActivity extends Activity {
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !r.getUrl().toString().startsWith(SITIO); }
 
         @Override public void onPageFinished(WebView v, String u) {
-            if (!lista) { lista = true; salta(); }
+            if (lista) return;
+            v.postVisualStateCallback(1, new WebView.VisualStateCallback() {
+                @Override public void onComplete(long id) { muestra(); }
+            });
+            // Por si el aviso de "ya se ve" no llega
+            v.postDelayed(MainActivity.this::muestra, 2500);
         }
 
         @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
