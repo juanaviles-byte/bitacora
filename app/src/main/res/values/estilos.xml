@@ -7,5 +7,10 @@
         <item name="android:colorAccent">#B9502A</item>
         <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
     </style>
-    <string name="widget_desc">Clases del día, dónde quedó cada curso y la próxima prueba</string>
+    <string name="app">Bitácora</string>
+    <string name="w_nombre">Mis clases</string>
+    <string name="w_cerrar">Cerrar</string>
+    <string name="w_cerrar2">Cerrar clase</string>
+    <string name="w_carga">Cargando tus clases</string>
+    <string name="widget_desc">Tus clases del día, en qué quedó cada curso y acceso directo para cerrarlas</string>
 </resources>

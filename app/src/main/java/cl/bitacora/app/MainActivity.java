@@ -47,10 +47,11 @@ public class MainActivity extends Activity {
 
     private WebView web, hoja;
     private View tapa;
-    private boolean lista;
+    private boolean lista, pidioWidget, seFue;
+    private int antesWidget;
     private Actualiza actualiza;
     private long buscada;
-    private String pendTexto, pendTipo = "", irA, irCurso;
+    private String pendTexto, pendTipo = "", irA, irCurso, irFecha;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -72,7 +73,8 @@ public class MainActivity extends Activity {
         raiz.addView(tapa);
         setContentView(raiz);
         actualiza = new Actualiza(this, new Oyente());
-        toma(getIntent());
+        // Si Android recrea la app, no se repite el toque que la abrió
+        toma(b == null ? getIntent() : null);
         web.loadUrl(SITIO + "index.html");
         avisaWebViewAntiguo();
     }
@@ -101,12 +103,15 @@ public class MainActivity extends Activity {
         super.onResume();
         web.onResume();
         if (lista) busca();
+        if (pidioWidget && seFue) web.postDelayed(this::miraWidget, 900);
+        if (Widget.puestos(this).length > 0) new Thread(() -> Widget.refresca(this)).start();
         if (Build.VERSION.SDK_INT < 33) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
     }
 
     @Override
     protected void onPause() {
         web.evaluateJavascript("window.__ya&&__ya()", null);
+        seFue = true;
         // En Android 12 o menor, tapa el contenido en la lista de apps recientes
         if (Build.VERSION.SDK_INT < 33) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         web.onPause();
@@ -138,8 +143,12 @@ public class MainActivity extends Activity {
     }
 
     private void toma(Intent i) {
-        irA = i == null ? null : i.getStringExtra("ir");
-        irCurso = i == null ? null : i.getStringExtra("curso");
+        // Al volver desde la lista de apps recientes no se repite el toque del widget
+        boolean viejo = i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+        irA = viejo ? null : i.getStringExtra("ir");
+        irCurso = viejo ? null : i.getStringExtra("curso");
+        irFecha = viejo ? null : i.getStringExtra("fecha");
+        if (irA != null) setIntent(new Intent());
     }
 
     private void muestra() {
@@ -169,9 +178,18 @@ public class MainActivity extends Activity {
         @Override public void falla(String s) { js("window.__falla&&__falla(" + JSONObject.quote(s) + ")"); }
     }
 
+    /** Tras pedir el widget: avisa si quedó puesto y, si el celular no respondió, muestra cómo hacerlo a mano. */
+    private void miraWidget() {
+        if (!pidioWidget) return;
+        boolean mas = Widget.puestos(this).length > antesWidget;
+        pidioWidget = false;
+        if (mas) js("window.__widget&&__widget()");
+        else if (!seFue) js("window.__widgetMano&&__widgetMano()");
+    }
+
     private void salta() {
         if (irA == null) return;
-        js("window.__abre&&__abre(" + JSONObject.quote(irA) + "," + JSONObject.quote(irCurso == null ? "" : irCurso) + ")");
+        js("window.__abre&&__abre(" + JSONObject.quote(irA) + "," + JSONObject.quote(irCurso == null ? "" : irCurso) + "," + JSONObject.quote(irFecha == null ? "" : irFecha) + ")");
         irA = null;
     }
 
@@ -247,7 +265,6 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void widget(String t) {
-            if (t.equals(Datos.lee(MainActivity.this, "widget.json"))) return;
             try {
                 Datos.escribe(MainActivity.this, "widget.json", t);
                 Widget.refresca(MainActivity.this);
@@ -268,6 +285,21 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void recuperar() {
             runOnUiThread(() -> elige(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), ABRIR));
+        }
+
+        /** "si" si ya está puesto, "no" si se puede poner desde aquí, "mano" si la pantalla de inicio no lo permite. */
+        @JavascriptInterface public String tieneWidget() {
+            return Widget.puestos(MainActivity.this).length > 0 ? "si" : Widget.sePuedePedir(MainActivity.this) ? "no" : "mano";
+        }
+
+        @JavascriptInterface public void ponerWidget() {
+            runOnUiThread(() -> {
+                antesWidget = Widget.puestos(MainActivity.this).length;
+                seFue = false;
+                pidioWidget = Widget.pide(MainActivity.this);
+                if (!pidioWidget) js("window.__widgetMano&&__widgetMano()");
+                else web.postDelayed(() -> { if (!seFue) miraWidget(); }, 3500);
+            });
         }
 
         @JavascriptInterface public void buscar() { runOnUiThread(() -> actualiza.busca()); }

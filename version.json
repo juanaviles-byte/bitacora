@@ -1,10 +1,12 @@
 {
- "codigo": 4,
- "nombre": "1.1.1",
- "archivo": "descargas/Bitacora-1.1.1.apk",
- "sha256": "d761fdaa5fd0f9c264d2abd172cda610bfa52a63ae73b83ebd395b7a53e23ea1",
+ "codigo": 5,
+ "nombre": "1.2.0",
+ "archivo": "descargas/Bitacora-1.2.0.apk",
+ "sha256": "fbb83025e58acab59b0356946bdd89062b5a2b6c138086a1f7d93c2aa9388274",
  "novedades": [
-  "Tu logo en la bienvenida y en Ajustes",
-  "Primera actualización desde la misma app"
+  "Widget nuevo: tus clases, en qué quedó cada curso y acceso directo para cerrarlas",
+  "Ponlo desde la app con un toque",
+  "Modo oscuro y cinco tamaños",
+  "Ya no se pierde lo que escribes al tocar el widget"
  ]
 }

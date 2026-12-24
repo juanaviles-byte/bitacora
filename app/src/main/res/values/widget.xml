@@ -1,0 +1,5 @@
+<resources>
+    <color name="w_papel">#F7F2E6</color><color name="w_tinta">#34190F</color><color name="w_suave">#6B4A38</color>
+    <color name="w_pie">#ECE3CF</color><color name="w_raya">#D6CAB6</color><color name="w_listo">#4C7A34</color>
+    <dimen name="w_radio">20dp</dimen>
+</resources>

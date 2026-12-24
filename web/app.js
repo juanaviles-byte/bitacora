@@ -4,7 +4,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],main=$('#main'),mo=new Motor();
 const NIV=['MB','B','S','I'],CN={MB:'#2a7480',B:'#437d38',S:'#96610e',I:'#b03a22'},CG=['#b83f2b','#2f6a9e','#4c742b','#94650f'];
 // Dentro de la app Android existe window.Nativo: guarda en un archivo privado, respalda, imprime y actualiza el widget
-const N=window.Nativo||null,VERSION='1.1.1';
+const N=window.Nativo||null,VERSION='1.2.0';
 let ir=null,ocupado=false,limpiar=()=>{};
 const toca=()=>{try{N?N.vibrar():navigator.vibrate?.(8)}catch{}};
 const lista=()=>Object.keys(CURSOS);
@@ -17,9 +17,12 @@ let pila=[];try{pila=JSON.parse(localStorage.getItem(PILA))||[]}catch{}
 const foto=()=>JSON.stringify(E),hora=()=>new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false});
 function apila(f,l){pila.push({f,l,h:hora()});if(pila.length>30)pila.shift();$$('.des').forEach(b=>b.disabled=false);clearTimeout(tc);tc=setTimeout(()=>{try{localStorage.setItem(PILA,JSON.stringify(pila.slice(-12)))}catch{}},400)}
 const cambia=(f,l='Cambio')=>{const x=foto();f();apila(x,l);guarda()};
-function yaGuarda(){clearTimeout(tg);tg=0;const s=foto();if(N){N.guardar(s);N.widget(JSON.stringify(digesto()))}else try{localStorage.setItem(CLAVE,s)}catch{}}
+let ultW='',diaVisto='';
+function yaGuarda(){clearTimeout(tg);tg=0;const s=foto();if(N){N.guardar(s);const w=JSON.stringify(digesto());if(w!==ultW)N.widget(ultW=w)}else try{localStorage.setItem(CLAVE,s)}catch{}}
 function guarda(){clearTimeout(tg);tg=setTimeout(yaGuarda,250)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&tg)yaGuarda()});window.__ya=()=>{if(tg)yaGuarda()};
+// Si la app quedó abierta de un día para otro, vuelve a mostrar el día correcto
+document.addEventListener('visibilitychange',()=>{const h=iso(new Date);if(document.hidden){diaVisto=h;return}if(diaVisto&&diaVisto!==h&&!abierta()){E.sem=0;E.act=null;const i=semana().indexOf(h);E.dia=i<0?0:i;pinta();if(N)guarda()}});
 async function copia(t,ok){if(N){N.copiar(t);return aviso(ok)}try{await navigator.clipboard.writeText(t);aviso(ok)}catch{aviso('No se pudo copiar en este visor')}}
 // Hoja limpia para PDF: el sistema abre su pantalla de impresión, donde se elige «Guardar como PDF»
 const HOJA='<style>body{font:13px/1.45 sans-serif;color:#222;margin:28px}h1{font-size:20px;margin:0 0 2px}h2,h3{font-size:15px;margin:16px 0 4px}.peq{color:#555;font-size:12px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:4px 6px;text-align:left}td:nth-child(n+3),th:nth-child(n+3){text-align:right}.rojo{color:#b3261e}.fila{display:flex;justify-content:space-between}.barra{height:10px;background:#e6e0d2;margin:2px 0 8px}.barra i{display:block;height:100%;background:var(--c,#b9502a);-webkit-print-color-adjust:exact}.ln{border-bottom:1px solid #ddd;padding:5px 0}button,svg{display:none}</style>';
@@ -115,7 +118,7 @@ const FX={
 };
 
 /* ---------- pantallas ---------- */
-const tema=c=>E.tema[c]||'',lleva_=(p,c)=>p.txt?`Quedaste en: ${esc(p.txt)}`:'Aún sin clases registradas';
+const tema=c=>E.tema[c]||'',lleva_=(p,c)=>p.txt?`Quedaste en: ${esc(p.txt)}`:p.f?'Sin detalle de la clase anterior':'Aún sin clases registradas';
 const iso=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-'),fec=(s,o)=>new Date(s+'T12:00').toLocaleDateString('es-CL',o||{weekday:'long',day:'numeric',month:'long'});
 const suma=(f,n)=>{const d=new Date(f+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
 const semana=(k=0)=>{const d=new Date,w=d.getDay();d.setDate(d.getDate()+(w===6?2:w===0?1:1-w)+k*7);const l=iso(d);return DIAS.map((_,i)=>suma(l,i))};
@@ -150,7 +153,7 @@ function hojaCierre(c,f){
  const y=deHoy(c,f),p=previo(c,f),sel=new Set(y?y.oa:p.oa);
  hoja(`<h2>${c}, ${fec(f,{weekday:'long',day:'numeric',month:'short'})}</h2><label class="peq" for="nt">Hasta dónde llegaron</label><textarea id="nt" rows="2">${esc(y?y.txt:p.sig||'')}</textarea><label class="peq" for="ns">Para la próxima clase</label><textarea id="ns" rows="2" placeholder="Qué toca después">${esc(y?y.sig:'')}</textarea>
  <span class="peq">OA trabajados hoy</span>${selOA(c,sel,sugiere(c))}
- <span class="peq">Guardar como</span><div class="seg">${['Terminado','A medias','No se hizo'].map(x=>`<button class="t" data-r="${x}" style="min-height:58px" aria-pressed="${y?.st===x}">${x}</button>`).join('')}</div><button class="b p w" data-x>Volver</button>`);
+ <span class="peq">Guardar como</span><div class="seg">${['Terminado','A medias','No se hizo'].map(x=>`<button class="t" data-r="${x}" style="min-height:58px" aria-pressed="${y?.st===x}">${x}</button>`).join('')}</div><button class="b p w" data-x>Volver</button>`);Object.assign($('#hoja').dataset,{c,f});
  ligaOA(sel);
  $$('[data-r]').forEach(r=>r.onclick=()=>{const st=r.dataset.r,no=st==='No se hizo',txt=$('#nt').value.trim(),sig=$('#ns').value.trim();
   cambia(()=>{const l={f,st,txt:no?p.txt:txt||p.txt,sig:no?p.sig:sig||(st==='A medias'&&(txt||p.sig)?'terminar '+(txt||p.sig):''),oa:no?[]:[...sel].sort((a,b)=>a-b)},ant=y?y.oa:[];E.log[c]=E.log[c].filter(x=>x.f!==f).concat(l);recalcula(c,ant.filter(i=>!l.oa.includes(i)));marcaOA(c,l.oa,1);const D=E.hor[E.dia],s=D[D.indexOf(c)+1];if(!y&&s&&f===semana(E.sem||0)[E.dia])E.act=s});
@@ -278,7 +281,10 @@ function hojaNuevo(c){
 
 /* ---------- leccionario ---------- */
 // Clases que ya pasaron y no tienen cierre, desde la primera clase registrada
-function sinRegistro(){const fs=lista().flatMap(c=>E.log[c].map(l=>l.f)).filter(Boolean).sort(),hoy_=iso(new Date),r=[];if(!fs.length)return r;for(let f=fs[0],n=0;f<hoy_&&n<330;f=suma(f,1),n++){const D=E.hor[new Date(f+'T12:00').getDay()-1];if(!D||libre(f))continue;for(const c of D)if(!deHoy(c,f))r.push([c,f])}return r.reverse()}
+// Horario que regía en una fecha: al cambiarlo, las clases ya hechas siguen con el anterior
+const horEn=f=>(E.hs||[]).find(x=>f<=x.h)?.hor||E.hor;
+const guardaHor=()=>{const a=suma(iso(new Date),-1);E.hs??=[];if(Object.values(E.log).some(l=>l.some(x=>x.f))&&!E.hs.some(x=>x.h>=a))E.hs.push({h:a,hor:E.hor.map(d=>[...d])})};
+function sinRegistro(){const fs=lista().flatMap(c=>E.log[c].map(l=>l.f)).filter(Boolean).sort(),hoy_=iso(new Date),r=[];if(!fs.length)return r;for(let f=fs[0],n=0;f<hoy_&&n<330;f=suma(f,1),n++){const D=horEn(f)[new Date(f+'T12:00').getDay()-1];if(!D||libre(f))continue;for(const c of D)if(!deHoy(c,f))r.push([c,f])}return r.reverse()}
 function hojaLecc(solo){const R=sinRegistro().filter(r=>!solo||r[0]===solo);hoja(`<div class="fila" style="justify-content:space-between"><h2 style="margin:0">Leccionario pendiente</h2><button class="t" data-x>Listo</button></div><p class="peq">Clases que ya pasaron sin registrar. Toca una para completarla.</p>${R.map(([c,f])=>`<button class="ev" data-lc="${c}|${f}"><b class="px" style="font-size:20px;width:48px">${c}</b><span>${fec(f)}</span></button>`).join('')||'<p>Todo registrado.</p>'}`);$$('[data-lc]').forEach(b=>b.onclick=()=>{const[c,f]=b.dataset.lc.split('|');toca();hojaCierre(c,f)})}
 function hojaFin(){hoja(`<h2>Cierre del año</h2><p class="peq" style="margin:0">Después del último día con asistencia sigues viendo tus clases, para completar el leccionario.</p><div class="ficha"><label>Último día con asistencia<input id="fa" type="date" value="${E.fin.asis}"></label><label>Último día de clases<input id="fc" type="date" value="${E.fin.cla}"></label></div><button class="b w" id="gfi">Guardar</button><button class="b p w" data-x style="margin-top:8px">Volver</button>`);
  $('#gfi').onclick=()=>{const s=$('#fa').value||E.fin.asis,l=$('#fc').value||E.fin.cla;if(l<s)return aviso('El último día de clases va después de la asistencia');cambia(()=>{const v=E.libre.find(x=>x.d===suma(E.fin.cla,1));if(v)v.d=suma(l,1);E.fin={asis:s,cla:l}});cierra();aviso(`Clases hasta el ${fec(l,{day:'numeric',month:'long'})}`,1)}}
@@ -291,8 +297,26 @@ const diasResp=()=>E.resp?Math.round((new Date(iso(new Date)+'T12:00')-new Date(
 const respalda=()=>{yaGuarda();N.archivo(`Bitacora respaldo ${iso(new Date)}.json`,'application/json',JSON.stringify({app:'bitacora',v:1,f:iso(new Date),E}),'respaldo')};
 window.__respaldado=()=>{E.resp=iso(new Date);guarda();cierra();pinta();aviso('Respaldo guardado')};
 window.__archivo=()=>aviso('Archivo guardado');
-window.__recuperado=t=>{let d;try{d=JSON.parse(t)}catch{}const x=d?.app==='bitacora'?d.E:null;if(!x?.al)return aviso('Ese archivo no es un respaldo de Bitácora');const n=Object.values(x.al).reduce((s,l)=>s+l.length,0);duda('¿Recuperar este respaldo?',`Es del ${fec(d.f)} y tiene ${n} estudiantes. Reemplaza lo que hay ahora; se puede deshacer.`,[['Recuperar',()=>{cambia(()=>{Object.assign(E,migra(x));E.act=null;E.sem=0;E.ver=VERSION});cierra();pinta();aviso('Respaldo recuperado',1)}],['Cancelar',null,'p']])};
-window.__abre=(p,c)=>{if(c&&CURSOS[c]){E.act=c;E.curso=c;E.sem=0;const i=semana().indexOf(iso(new Date));if(i>=0)E.dia=i}if(p===ir)pinta();else if(P[p])ve(p)};
+window.__recuperado=t=>{let d;try{d=JSON.parse(t)}catch{}const x=d?.app==='bitacora'?d.E:null;if(!x?.al)return aviso('Ese archivo no es un respaldo de Bitácora');const n=Object.values(x.al).reduce((s,l)=>s+l.length,0);duda('¿Recuperar este respaldo?',`Es del ${fec(d.f)} y tiene ${n} estudiantes. Reemplaza lo que hay ahora; se puede deshacer.`,[['Recuperar',()=>{cambia(()=>{Object.assign(E,migra(x));E.act=null;E.sem=0;E.ver=VERSION;E.wno=0});cierra();pinta();aviso('Respaldo recuperado',1)}],['Cancelar',null,'p']])};
+// Toques del widget: abren justo la clase, el leccionario, el calendario o los proyectos
+const aMedias=()=>abierta()&&$$('#hoja textarea,#hoja input:not([type=search])').some(x=>x.value!==x.defaultValue);
+window.__abre=(p,c,f)=>{const a=p==='cerrar'||p==='pendientes'?'hoy':p;if(!P[a])return;
+ if($('#b1'))return;
+ f||=iso(new Date);const h=$('#hoja').dataset;if(p==='cerrar'&&$('#nt')&&h.c===c&&h.f===f)return;
+ if(aMedias())return duda('Tienes algo sin guardar','Si sigues, se pierde lo que estabas escribiendo.',[['Seguir escribiendo',null],['Descartar y continuar',()=>{cierra();__abre(p,c,f)},'p']]);
+ if(ocupado)return setTimeout(()=>__abre(p,c,f),120);
+ if(abierta())cierra();
+ if(c&&CURSOS[c]){E.act=c;E.curso=c}
+ if(p==='calendario'){const e=E.ev.filter(e=>e.f>=f).sort((a,b)=>a.f<b.f?-1:1)[0]?.f||f;E.mes=[+e.slice(0,4),+e.slice(5,7)-1]}
+ if(p==='taller'){const j=mejorPj();if(j>=0)E.proy=j}
+ if(a==='hoy'){E.sem=0;E.dia=0;for(let k=0;k<30;k++){const i=semana(k).indexOf(f);if(i>=0){E.sem=k;E.dia=i;break}}}
+ const ya=()=>{if(p==='cerrar'&&CURSOS[c])hojaCierre(c,f);if(p==='pendientes')hojaLecc()};if(a===ir){pinta();ya()}else{ve(a);const t=()=>ocupado?setTimeout(t,60):ya();setTimeout(t,60)}};
+const mejorPj=()=>PROY.reduce((m,p,i)=>E.pn[i]<5&&(m<0||E.pn[i]>E.pn[m])?i:m,-1);
+// El widget se puede poner desde aquí, sin buscarlo en el menú de Android
+const ofreceW=()=>{if(!N?.tieneWidget||E.wno>2||N.tieneWidget()==='si'||$('#nueva').classList.contains('si')||abierta())return;tarjeta(`<b>Lleva tus clases a la pantalla de inicio</b><p style="margin:6px 0 0;font-size:14px;color:var(--sub)">El widget muestra en qué quedó cada curso y te lleva directo a cerrar la clase.</p><div class="dos"><button class="b" id="wsi">Poner widget</button><button class="b p" id="wno">No, gracias</button></div>`);const fin=()=>{E.wno=9;guarda();tarjeta('')};$('#wno').onclick=fin;$('#wsi').onclick=()=>{tarjeta('');poneW()};E.wno=(E.wno||0)+1;guarda()};
+const poneW=()=>{yaGuarda();if(N.tieneWidget()==='mano')__widgetMano();else N.ponerWidget()};
+window.__widget=()=>{if($('#wi'))cierra();aviso('Tu widget ya está en la pantalla de inicio')};
+window.__widgetMano=()=>hoja(`<div class="fila" style="justify-content:space-between"><h2 style="margin:0">Poner el widget</h2><button class="t" data-x>Listo</button></div><p>Tu pantalla de inicio no deja agregarlo desde aquí. Hazlo a mano:</p><ol style="padding-left:22px;line-height:1.6"><li>Mantén presionado un espacio vacío de la pantalla de inicio.</li><li>Toca Widgets y busca Bitácora.</li><li>Arrastra «Mis clases» a donde lo quieras.</li></ol><p class="peq">¿Usas un Xiaomi, Redmi o Poco? Primero abre los ajustes de la app, entra a Otros permisos y activa los accesos directos en la pantalla de inicio.</p>`);
 // Versión nueva: el aviso queda abajo hasta actualizar o elegir «Ahora no»
 let vn=null,bajando=false,pedida=false;
 const tarjeta=h=>{const d=$('#nueva');d.innerHTML=h;d.classList.toggle('si',!!h)};
@@ -308,20 +332,21 @@ function hojaAju(){
  hoja(`<div class="fila" style="justify-content:space-between"><h2 style="margin:0">Ajustes</h2><button class="t" data-x>Listo</button></div>
  <h3>Tu trabajo</h3><button class="t w1" id="ho">Horario y unidades</button><button class="t w1" id="fi">Cierre del año</button>
  ${N?`<h3>Respaldo</h3><p class="peq" style="margin:0 0 8px">${E.resp?`Último: ${fec(E.resp)}.`:'Todavía no hay un respaldo.'} Tus datos viven solo en este celular; si se pierde o desinstalas la app, el respaldo es la única forma de recuperarlos.</p><button class="b w" id="re">Guardar respaldo</button><button class="b p w" id="rc" style="margin-top:8px">Recuperar un respaldo</button>`:''}
- <h3>Datos</h3><button class="t w1" id="ce">Empezar de cero</button><button class="t w1" id="ej">Ver datos de ejemplo</button>${N?`<h3>Versión</h3><button class="t w1" id="bv">Buscar actualización</button><p class="peq" style="margin:4px 0 0">Tienes la ${VERSION}. La app usa internet solo para buscar y bajar versiones nuevas; no envía tus datos.</p><img src="img/logo_n.jpg" alt="Bitácora" style="width:210px;max-width:60%;display:block;margin:26px auto 10px">`:''}`);
+ <h3>Datos</h3><button class="t w1" id="ce">Empezar de cero</button><button class="t w1" id="ej">Ver datos de ejemplo</button>${N?`<h3>Pantalla de inicio</h3><button class="t w1" id="wi">${N.tieneWidget()==='si'?'Poner otro widget':'Poner el widget'}</button><p class="peq" style="margin:4px 0 0">Puedes agrandarlo o achicarlo: muestra más o menos según el espacio.</p><h3>Versión</h3><button class="t w1" id="bv">Buscar actualización</button><p class="peq" style="margin:4px 0 0">Tienes la ${VERSION}. La app usa internet solo para buscar y bajar versiones nuevas; no envía tus datos.</p><img src="img/logo_n.jpg" alt="Bitácora" style="width:210px;max-width:60%;display:block;margin:26px auto 10px">`:''}`);
  $('#ho').onclick=hojaHor;$('#fi').onclick=hojaFin;
- $('#ce').onclick=()=>cambiaDatos('¿Empezar de cero?','Se borran estudiantes, notas, grupos y clases. Quedan tu horario, unidades y días sin clases.',()=>({...vacio0(),hor:E.hor,tema:E.ejemplo?vacio0().tema:E.tema,libre:E.libre,fin:E.fin}),'Todo listo para partir');
+ $('#ce').onclick=()=>cambiaDatos('¿Empezar de cero?','Se borran estudiantes, notas, grupos y clases. Quedan tu horario, unidades y días sin clases.',()=>({...vacio0(),hs:[],hor:E.hor,tema:E.ejemplo?vacio0().tema:E.tema,libre:E.libre,fin:E.fin}),'Todo listo para partir');
  $('#ej').onclick=()=>cambiaDatos('¿Ver datos de ejemplo?','Reemplazan lo que tienes ahora. Guarda un respaldo antes si ya cargaste tus cursos.',inicial,'Datos de ejemplo cargados');
- if(N){$('#re').onclick=respalda;$('#rc').onclick=()=>N.recuperar();$('#bv').onclick=()=>{pedida=true;N.buscar()};}}
+ if(N){$('#re').onclick=respalda;$('#rc').onclick=()=>N.recuperar();$('#bv').onclick=()=>{pedida=true;N.buscar()};$('#wi').onclick=poneW;}}
 function hojaHor(){
  hoja(`<div class="fila" style="justify-content:space-between"><h2 style="margin:0">Horario y unidades</h2><button class="t" data-x>Listo</button></div><p class="peq">Marca los días de cada curso y escribe la unidad que están viendo.</p>${lista().map(c=>`<div class="hc"><div class="fila" style="flex-wrap:nowrap"><b class="px" style="font-size:22px;width:52px">${c}</b><input class="cam" id="te${c}" data-te="${c}" style="margin:0" value="${esc(tema(c))}" placeholder="Unidad actual" aria-label="Unidad de ${c}" autocomplete="off"></div><div class="seg" style="grid-template-columns:repeat(5,1fr)">${DIAS.map((d,i)=>`<button class="t" data-hd="${c}|${i}" aria-pressed="${E.hor[i].includes(c)}">${d}</button>`).join('')}</div></div>`).join('')}`);
  $$('[data-te]').forEach(x=>x.oninput=()=>E.tema[x.dataset.te]=x.value);
- $$('[data-hd]').forEach(b=>b.onclick=()=>{const[c,i]=b.dataset.hd.split('|'),on=!E.hor[i].includes(c);cambia(()=>E.hor[i]=on?lista().filter(x=>x===c||E.hor[i].includes(x)):E.hor[i].filter(x=>x!==c),`Horario de ${c}`);b.setAttribute('aria-pressed',on);toca()})}
+ $$('[data-hd]').forEach(b=>b.onclick=()=>{const[c,i]=b.dataset.hd.split('|'),on=!E.hor[i].includes(c);cambia(()=>{guardaHor();E.hor[i]=on?lista().filter(x=>x===c||E.hor[i].includes(x)):E.hor[i].filter(x=>x!==c)},`Horario de ${c}`);b.setAttribute('aria-pressed',on);toca()})}
 function bienvenida(){hoja(`<img src="img/logo.jpg" alt="" style="width:240px;max-width:70%;display:block;margin:0 auto 6px"><h2>Te damos la bienvenida a Bitácora</h2><p>Puedes partir con tus cursos vacíos, ya con tu horario y el calendario 2027, o recorrerla primero con datos de ejemplo.</p><button class="b w" id="b1">Partir con mis cursos</button><button class="b p w" id="b2" style="margin-top:8px">Recorrer con ejemplos</button><button class="liga" id="b3">Recuperar un respaldo</button>`);
  $('#b1').onclick=()=>{guarda();hojaHor()};$('#b2').onclick=()=>{const d=E.dia;Object.assign(E,inicial(),{dia:d});guarda();cierra();pinta()};$('#b3').onclick=()=>N.recuperar()}
 // Lo que lee el widget: sin nombres ni notas de estudiantes
-function digesto(){const h=iso(new Date),dias={};for(let k=0,f=h;k<75;k++,f=suma(f,1)){const L=libre(f),i=new Date(f+'T12:00').getDay()-1;if(L)dias[f]={l:L.q,h:L.h};else if(E.hor[i]?.length)dias[f]={c:E.hor[i].map(c=>{const p=previo(c,f==='x'?f:suma(f,1));const y=deHoy(c,f),q=y||p;return[c,CURSOS[c].ob,y?(y.txt||tema(c)):p.sig?'Toca: '+p.sig:p.txt?'Quedaste en: '+p.txt:tema(c)||'Sin clases registradas',y?1:0]})}}
- const pj=PROY.reduce((m,p,i)=>E.pn[i]<5&&(m<0||E.pn[i]>E.pn[m])?i:m,-1);return{dias,ev:E.ev.filter(e=>e.f>=h).sort((a,b)=>a.f<b.f?-1:1).slice(0,30).map(e=>[e.f,`${e.q} ${e.c}`]),pend:sinRegistro().length,pj:pj<0?'':`${PROY[pj].id}: ${PROY[pj].paso}`}}
+const nombra=(c,t)=>{const w=new Set(llano(t));return/\bnotas?\b.*\b[1-7][.,]\d\b/i.test(t)||E.al[c].some(a=>new Set(llano(a.n).filter(x=>x.length>2&&!['del','las','los','san'].includes(x)&&w.has(x))).size>1)},limpio=(c,t,si)=>{t=t.replace(/\s+/g,' ').trim();return nombra(c,t)?si:t.length>140?t.slice(0,139).trimEnd()+'…':t};
+function digesto(){const h=iso(new Date),dias={};for(let k=0,f=h;k<130;k++,f=suma(f,1)){const L=libre(f),i=new Date(f+'T12:00').getDay()-1;if(L)dias[f]={l:L.q,h:L.h};else if(E.hor[i]?.length)dias[f]={c:E.hor[i].map(c=>{const y=deHoy(c,f),p=previo(c,f);return[c,CURSOS[c].ob,y?(y.txt?`${y.st==='No se hizo'?'Siguen en':'Vieron'}: ${y.txt}`:'Clase registrada'):p.sig?'Toca: '+p.sig:p.txt?'Quedaste en: '+p.txt:p.f?'Sin detalle de la clase anterior':'Primera clase por registrar',y?1:0,tema(c)||'',!y&&p.sig&&p.txt?'Quedaste en: '+p.txt:''].map((x,i)=>i===2||i>3?limpio(c,x,i===2?'Abre la app para ver el detalle':''):x)})}}
+ const pj=PROY.reduce((m,p,i)=>E.pn[i]<5&&(m<0||E.pn[i]>E.pn[m])?i:m,-1);return{gen:h,dias,ev:E.ev.filter(e=>e.f>=h).sort((a,b)=>a.f<b.f?-1:1).slice(0,30).map(e=>[e.f,`${limpio(e.c,e.q,e.t==='P'?'Prueba':'Actividad')} ${e.c}`,e.c,e.t]),pend:sinRegistro().length,pj:pj<0?'':`${PROY[pj].id}: ${PROY[pj].paso}`}}
 
 let filtro={k:'',on:false,q:'',s:false};
 const P={
@@ -527,7 +552,7 @@ function montana(c,det){
 const anima=()=>{mo.quieto=E.anim==='no'||matchMedia('(prefers-reduced-motion:reduce)').matches&&E.anim!=='si!';mo.nivel=E.anim==='ahorro'?Math.max(1,mo.auto):mo.auto;document.body.classList.toggle('quieto',mo.quieto);mo.nuevo=true};
 const listo=d=>{let g=null,nueva=false;if(N){try{g=JSON.parse(N.leer())}catch{}if(!g){nueva=true;Object.assign(E,vacio0())}}else for(const k of[CLAVE,'bitacora-viva-2'])if(!g)try{g=JSON.parse(localStorage.getItem(k))}catch{}const v=d?.E?.al?d.E:g?.al?g:null;if(v)Object.assign(E,migra(v));delete E.hecho;delete E.gr;
  if(!d?.E){const i=semana().indexOf(iso(new Date));E.dia=i<0?0:i;E.act=null;E.curso=ahora_()||E.curso}
- const q=d?.ir||location.hash.slice(1);ir=P[q]?q:'hoy';try{history.replaceState({p:ir},'')}catch{}anima();E.sem=0;pinta();if(nueva){E.ver=VERSION;bienvenida()}else if(N){const antes=E.ver;E.ver=VERSION;guarda();if(antes!==VERSION)aviso(`Bitácora se actualizó a la ${VERSION}`)}};
+ const q=d?.ir||location.hash.slice(1);ir=P[q]?q:'hoy';try{history.replaceState({p:ir},'')}catch{}anima();E.sem=0;pinta();if(nueva){E.ver=VERSION;bienvenida()}else if(N){const antes=E.ver;E.ver=VERSION;guarda();if(antes!==VERSION)aviso(`Bitácora se actualizó a la ${VERSION}`)}if(N&&!nueva)setTimeout(ofreceW,4500)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({E,ir}));if(hot?.ready)hot.ready(listo);else listo(hot?.data);
 // Con el teclado abierto se esconde la barra inferior para ver más filas
 let rz,alto=innerHeight;const escribe=()=>document.activeElement?.matches('input,textarea');

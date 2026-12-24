@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_fondo">
+    <ImageView android:id="@+id/dibujo" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" android:contentDescription="@null" />
+    <LinearLayout android:id="@+id/cabeza" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <TextView android:id="@+id/titulo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/w_tinta" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:textSize="16sp" android:text="@string/app" />
+        <TextView android:id="@+id/bajo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/w_suave" android:ellipsize="end" android:maxLines="1" android:textSize="13sp" android:text="@string/w_carga" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/filas" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" />
+    <LinearLayout android:id="@+id/pies" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:visibility="gone" android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false" android:background="@drawable/w_pie">
+            <TextView android:id="@+id/pie1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:textColor="@color/w_tinta" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:textSize="13sp" />
+            <ImageView android:id="@+id/raya" android:layout_width="2dp" android:layout_height="14dp" android:background="@color/w_raya" android:importantForAccessibility="no" android:contentDescription="@null" />
+            <TextView android:id="@+id/pie2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:textColor="@color/w_tinta" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:textSize="13sp" />
+    </LinearLayout>
+</FrameLayout>

@@ -11,8 +11,8 @@ android {
         applicationId 'cl.bitacora.app'
         minSdk 26
         targetSdk 34
-        versionCode 4
-        versionName '1.1.1'
+        versionCode 5
+        versionName '1.2.0'
     }
     signingConfigs {
         fija {
@@ -27,4 +27,13 @@ android {
     buildTypes { release { minifyEnabled false; signingConfig signingConfigs.fija } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     lint { abortOnError true; checkReleaseBuilds true; disable 'OldTargetApi', 'GradleDependency', 'AndroidGradlePluginVersion', 'SetJavaScriptEnabled', 'ExpiredTargetSdkVersion' }
+}
+
+// Solo para probar el widget: gradle -Ppruebas -Pandroid.useAndroidX=true testReleaseUnitTest
+if (project.hasProperty('pruebas')) {
+    android.testOptions.unitTests.includeAndroidResources = true
+    dependencies {
+        testImplementation 'junit:junit:4.13.2'
+        testImplementation 'org.robolectric:robolectric:4.16.1'
+    }
 }
